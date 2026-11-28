@@ -462,7 +462,44 @@ also built with the Compose compiler.
 Strong skipping mode also enables more memoization of lambdas inside composables. With strong skipping enabled, every lambda inside a composable function will be automatically 
 remembered.
 
+# Window Insets
+First, `enableEdgeToEdge()` makes the system bars transparent, except in 3-button navigation mode, where it applies a translucent scrim to the navigation bar for better contrast.
+Set `android:windowSoftInputMode="adjustResize"` in your Activity's `AndroidManifest.xml` entry. This setting allows your app to receive IME insets, enabling you to adjust your 
+layout with padding when the on-screen keyboard appears or disappears.
 
+If you need to go full inmversive mode
+```
+val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+
+// Hide the system bars.
+windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+
+// Show the system bars.
+windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
+```
+
+If you need to change system bar icon colors
+
+```
+// Set status bar icons to dark.
+WindowCompat.getInsetsController(window, window.decorView)
+    .isAppearanceLightStatusBars = true
+
+// Set status bar icons to light.
+WindowCompat.getInsetsController(window, window.decorView)
+    .isAppearanceLightStatusBars = false
+```
+
+In Compose, you can handle insets using either rulers, padding modifiers or inset size modifiers. See About window insets for detailed guidance.
+
+Predefined `WindowInsetsRulers` like `SafeDrawing` to `Modifier.fitInside` or `Modifier.fitOutside` to align your content with the system bars and the display cutout or create 
+custom `WindowInsetsRulers`. `WindowInsetsRulers` avoid consumption complexity, It operates during the placement phase of layout. This means it completely bypasses the inset 
+consumption chain and can always provide the correct, absolute positions of system bars and display cutouts, regardless of what parent layouts have done. Using the 
+`Modifier.fitInside` or `Modifier.fitOutside` methods are helpful in fixing issues when ancestor Composables incorrectly consume insets. Rulers easily avoid the system bars, 
+It helps your app content avoid system bars and the display cutout, and can be more straightforward than using `WindowInsets` directly. Rulers are highly customizable. 
+
+IF I have a `LazyColumn` which first item is being drawn behind the system's status bar, if the lazy column is using this modifier
+`Modifier.fillMaxSize().fitInside(WindowInsetsRulers.SafeDrawing.current).background(Color.Red)` the red color will be drawn behid the system bar, 
 
 
 
