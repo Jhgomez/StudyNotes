@@ -490,17 +490,58 @@ WindowCompat.getInsetsController(window, window.decorView)
     .isAppearanceLightStatusBars = false
 ```
 
-In Compose, you can handle insets using either rulers, padding modifiers or inset size modifiers. See About window insets for detailed guidance.
+In Compose, you can handle insets using either rulers, padding modifiers (like `Modifier.statusBarsPadding()`) or inset size modifiers (like `Modifier.windowInsetsTopHeight`).
 
 Predefined `WindowInsetsRulers` like `SafeDrawing` to `Modifier.fitInside` or `Modifier.fitOutside` to align your content with the system bars and the display cutout or create 
 custom `WindowInsetsRulers`. `WindowInsetsRulers` avoid consumption complexity, It operates during the placement phase of layout. This means it completely bypasses the inset 
 consumption chain and can always provide the correct, absolute positions of system bars and display cutouts, regardless of what parent layouts have done. Using the 
 `Modifier.fitInside` or `Modifier.fitOutside` methods are helpful in fixing issues when ancestor Composables incorrectly consume insets. Rulers easily avoid the system bars, 
-It helps your app content avoid system bars and the display cutout, and can be more straightforward than using `WindowInsets` directly. Rulers are highly customizable. 
+It helps your app content avoid system bars and the display cutout, and can be more straightforward than using `WindowInsets` directly. Rulers are highly customizable. They require 
+that the composables is constrained, this means you must define modifiers like `Modifier.size` or `Modifier.fillMaxSize`. TBH they are not what I need if I want a lazy list to be 
+rendered behind status bar. However it could be useful if I want to avoid drawing behind IME, pass it to the container that contains the input field 
+`fitInside(RectRulers.innermostOf(WindowInsetsRulers.NavigationBars.current, WindowInsetsRulers.Ime.current))` 
 
-IF I have a `LazyColumn` which first item is being drawn behind the system's status bar, if the lazy column is using this modifier
-`Modifier.fillMaxSize().fitInside(WindowInsetsRulers.SafeDrawing.current).background(Color.Red)` the red color will be drawn behid the system bar, 
+There is convenience padding modifiers like `Modifier.safeDrawingPadding()`, `Modifier.statusBarsPadding()`, `Modifier.navigationBarsPadding()`, which you use instead of
+manually configuring with `Modifier.windowInsetsPadding(WindowInsets.safeDrawing)` (applies the given window insets as padding, acting just like `Modifier.padding` would). 
+You can do operations on Window insets with operators like `exclude`, `only`, turn them into padding values `asPaddingValues()`, or static methods like 
+`WIndowInsets.isImeVisible`. If you have a container that is applied padding like `Modifier.statusBarsPadding()` or `Modifier.navigationBarsPadding()`, then its children 
+can call `Modifier.imePadding()` so that child isn't drawn behind the IME. for lazy lists you can use `imeNestedScroll()`. Actually a lazy list could use both
+`imePadding()` for padding for the bottom for the IME and `imeNestedScroll()` for scroll IME at the bottom
 
+Some composables handle insets handle insets automatically out of the box, `Scaffold`, `NavigationBar`, `NavigationRail`, `ModalDrawerSheet`, `TopAppBar`
 
+There are additional modifiers like `Modifier.consumeWindowInsets`, `Modifier.withConsumedWindowInsets`, `Modifier.windowInsetsStartWidth`, `Modifier.windowInsetsEndWidth`,
+`Modifier.windowInsetsTopHeight` (this will set a composable height to be the same as top inset), `Modifier.windowInsetsBottomHeight`
 
+For a Lazy list you would do something like `contentPadding = WindowInsets.safeDrawing.asPaddingValues()` this will allow the list to be drawn behind status bar, while
+if you pass it to its modifier like this `Modifier.windowInsetsPadding(WindowInsets.safeDrawing)` it will not draw behind status bar when it is scrolled. 
+
+The padding is shared in a hierarchy, for example if a lazy column has ime insets padding ( `Modifier.imePadding()`,  `Modifier.imeNestedScroll()`) and child has
+`Modifier.windowInsetsBottomHeight` the child padding will be 0 when Ime shows because it knows the parent has consumed the insets already. 
+
+However you could end up applying insets twice for example, if I do this I would be consuming those safe drawing insets twice, and the solution would be commenting
+out `.consumeWindowInsets(WindowInsets.safeDrawing.asPaddingValues())`. It just tells the hierarchy that the insets have been consumed so no other children consume it
+
+```
+Box(
+    modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Cyan)
+        .padding(WindowInsets.safeDrawing.asPaddingValues())
+        // .consumeWindowInsets(WindowInsets.safeDrawing.asPaddingValues())
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Red)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Blue))
+    }
+}
+```
+
+In compose the value of insets is updated after the composition phase, but before the layout phase. This means that reading the value of insets in composition generally 
+uses a value of the insets that is one frame late. The built-in modifiers described on this page are built to delay using the values of the insets until the layout phase, 
+which ensures that the inset values are used on the same frame as they are updated.
 
