@@ -48,6 +48,11 @@ they allow immediate user interaction. These systems form the backbone of video 
   override the whole view hierarchy and even the window that a normal application would need to be displayed and render effectively only when needed(when invalidations
   happens) so that is the difference, ui toolkit rendering elements re-render only when they have been invalidated while game engines usually render on a loop, meaning
   they render each frame even if there is no changes, which is a reason why games could drain more battery than a regular app
+
+* Predictive back, https://developer.android.com/develop/ui/compose/system/predictive-back, https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture,
+  https://github.com/android/compose-samples/blob/main/JetLagged/app/src/main/java/com/example/jetlagged/JetLaggedDrawer.kt
+
+* App Shortcuts: https://developer.android.com/develop/ui/compose/system/shortcuts
   
 
 
