@@ -341,7 +341,40 @@ Android 11 introduces the `MANAGE_EXTERNAL_STORAGE` permission, which provides w
 
 Apps that target Android 10 (API level 29) and higher are given scoped access into external storage, or scoped storage, by default, this means they only have access to the app-specific directory on external storage, as well as specific types of media that the app has created.
 
+## Use Cases
 Check the [storage use cases and best practices](https://developer.android.com/training/data-storage/use-cases) guide for examples.
+
+### Get Media Files From Shared Storage
+Before `MediaStore` Apps could directly query, read, and write paths like `/sdcard/` or `Environment.getExternalStorageDirectory()` using the `File` class or native `fopen()` calls without going through a
+database index (media store exposes a database that has all the files info through a content provider so yes it is pretty much a database). It seems like there weren't all the permissions we have now, there
+only where broad permissions to either read any files or write to write anywhere. But now a days you have the `MediaStore` which can really help because it centralizes files info. As already mentioned, there
+is internal and external storage, internal refers to app-specific files, these are encrypted automatically and only the app that owns those files can access them, however if the app is deleted thse files are
+also deleted. External storage refers to a common space, you can have app specific files in this external storage that only that app can access (this is what android calls scoped storage, it refers to the capability
+of creating app specific files in the shared space called external storage) the difference between app specific files created in the internal storage and external storage is that when app is uninstalled only
+internal storage app-specific files are deleted while app-specific files in the external storage are not deleted. However the external storage has a shared space also, here you should store files that you want
+other apps to be able to use. `MediaStore` can help you comply to this structure/rules. `MediaStore` is really helpful because if you'd want to access to media in the internal storage of the system you can access
+all the media information even if those files are stored in different directories (I'm saying that the system also has internal storage that you may not be aware of and can access to but its internal sotrage
+is all over the place, you can access to the system's internal storage media files using an app that doesn't have any internal storage files, you'd be seeing only at the system's internal storage either 
+images, videos, etc I still need to verify if this is the case after I add an app-specific file in the in the app's internal storage), if you'd want to access them "manually" you'd have to know each one's 
+location. But before using `MediaStore` you need to request permissions. The broad permissions `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE` is what was added in API level 16 (android 4) but before 
+Android 19 it was not enforced and apps had access to read and/or write to external storage, after API 19 (Android 4) all the way up to API 32 (Android 12, inclusive, not exclusive) apps needed to request 
+this permissions to be able to either write or read to external storage, so if you app offers support to api level lower than API 33 but also to API levels higher than 33 then you need to declare it like this
+
+```
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+```
+
+For anythign higher than API 32 you need to be more specific and say what you're trying to interact with (either images, videos, audio) like this
+```
+<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+```
+
+However beware that this permissions is only granted to apps who's core functionality needs broad access to the specified category (images, videos, ect), other wise you should use other solutions that we will
+see more in detail later 
+
+Retrieve media files based on the value of `MediaColumns.DATA`, which contains the absolute file system path to the media item on disk. Note: When you access an existing media file, you can use 
+the value of the `DATA` column in your logic. That's because this value has a valid path. However, don't assume that the file is always available. Be prepared to handle any file-based I/O errors 
+that could occur. To create or update a media file, on the other hand, don't use the `DATA` column. Instead, use the `DISPLAY_NAME` and `RELATIVE_PATH` columns.
 
 ## Viewing Your App Files in AS
 Use the Android Studio's `Device Explorer` for exploring a device's files, the following directories are particularly useful:
