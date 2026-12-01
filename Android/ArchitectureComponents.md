@@ -391,7 +391,8 @@ to all, but what I want to focus on is the new ability of being able to hand pic
 to launch the activity result again the dialog that lets me hand-pick the files I want to let the app have access to won't be shown again, while if I request both (mutliple permissions) then It would show the
 user the dialog that allows to edit the hand-picked files again.
 
-After you declare the permissions, of course the next step is request permissions. So I'm showing the full code and explain it a little more bleow it
+After you declare the permissions, of course the next step is request permissions. So I'm showing the full code and explain it a little more bleow it. As you can see media store is pretty much the Uri you pass
+to a content resolver
 
 ```
 var pictures by remember { mutableStateOf(emptyList<String>()) }
