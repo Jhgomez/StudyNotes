@@ -299,14 +299,19 @@ queryIntentActivities() returns a list of all activities that can perform the in
 * Internal storage: You access it with `val file = File(context.filesDir, "myFile.txt")` or with `context.cacheDir`, it is stored in `/data/data/<your_app's_package_name>`, don't require permissions, files here are
   encrypted by default. 
 * External storage: You access it with `val file = File(context.getExternalFilesDir(null), "myFile.txt")` or with `context.externalCacheDir`, it is stored in `/storage/emulated/0/Android/data/<your_app's_package_name>`
-  in emulators and `/storage/self/Android/data/<your_app's_package_name>` in physical devices. Prior API 29 you need `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` (in manifesta and request at runtime, after API 29
-  you have scoped access so you can access your app's external storage. So up until this point we have talked about internal and external storage but these two are only for app-specific files, there is also a shared
+  in emulators and `/storage/self/primary/Android/data/<your_app's_package_name>/files` in physical devices. Prior API 29 you need `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` (in manifesta and request at runtime, after API 29
+  you have scoped access so you can access your app's external storage. So up until this point we have talked about internal and external storage but these two are only for app-specific files,
+  BTW according to the documentation you don't need permissions for interacting with app-specific files no matter if they live in the external or internal storage. There is also a shared
   space in internal and external storage which you interact using APIs like `MediaStore` or `Storage Acess Framework`. In media store you just choose the space you want to store your file and it is automatically stored
   in the shared space of either
   external or internal storage. Shared storage is in different places, 
 * Content providers
 
- Android's file system provide the following types of storage to save your app data
+Note: don't be confused by the word "external" here. This directory can better be thought as media/shared storage. It is a filesystem that can hold a relatively large amount of data 
+and that is shared across all applications (does not enforce permissions). Traditionally this is an SD card, but it may also be implemented as built-in storage in a device that is 
+distinct from the protected internal storage and can be mounted as a filesystem on a computer.
+
+Android's file system provide the following types of storage to save your app data
 
 * App-specific storage: Store files that are meant for your app's use only, either in dedicated directories within an internal storage volume or different dedicated directories within external storage. Use the directories within internal storage to save sensitive information that other apps shouldn't access.
 * Shared storage: Store files that your app intends to share with other apps, including media, documents, and other files. consider using a content provider instead, which offers read and write permissions to other apps and can make dynamic permission grants on a case-by-case basis, this means you can use the app specific storage option and make it "public" through a content provider for control on who and when can access.
@@ -346,6 +351,21 @@ The approach to access to storage in Android has changed, previously you had to 
 Android 11 introduces the `MANAGE_EXTERNAL_STORAGE` permission, which provides write access to files outside the app-specific directory and `MediaStore`. Most apps doesn't actually need this permission but if you need it then search for a guide on how to manage all files on a storage device.
 
 Apps that target Android 10 (API level 29) and higher are given scoped access into external storage, or scoped storage, by default, this means they only have access to the app-specific directory on external storage, as well as specific types of media that the app has created.
+
+## Shared Storage
+As mentioned before shared storage exists in both, internal and external storage. The way you interact with shared storage is using `MediaStore`, There is also some other type of shared
+storage which is provided by the `Storage Access Framework`, it doesn't follow the external vs internal storage categories nor the shared vs app-specific model, it allows you to access
+all `DocumentProviders` which you can also define and fetch from there, actually the `Downloads`, `Audio`, `Images` directories in the phone can be queried using this APIs, so in a way
+it is accessing the external storage shared files, however this API was created before the concept of scoped storage and `MediaStore`, but you might still want to use it if you want to 
+create a backwards compatible solution if you are supporting access to downloads, or recordings directories in API levels equal or lower than 28, as MediaStore doesn't have support
+to this directories in those versions. If your app wants to access a file within the `MediaStore.Downloads` collection that your app didn't create, you must use the Storage Access 
+Framework. To learn more about how to use this framework, see Access documents and other files from shared storage.
+
+Even though you can get access to the external storage shared directory with `Environment.getExternalStoragePublicDirectory(null)`, it seems like you can not get access to the internal
+storage shared directoy without `MediaStore`, the required permissions to read and write to external or internal shared storage change based on the android version as mentioned above, 
+and even when using `MediaStore` you need them as you may be reading and writing files that your app didn't create so basically for using `MediaStore` if you're only reading for example
+photos that your app takes you don't need the permission but if you're reading form the shared storaged files that your app didn't create you need the permissions mentioned
+above to be able to read from shared storage. BTW it seems like shared storage always lives somewhere in the `storage` directory, in some cases in the `emulated` or in other in the `self`
 
 ## Use Cases
 Check the [storage use cases and best practices](https://developer.android.com/training/data-storage/use-cases) guide for examples.
