@@ -371,7 +371,8 @@ For anythign higher than API 32 you need to be more specific and say what you're
 
 However beware that this permissions is only granted to apps who's core functionality needs broad access to the specified category (images, videos, ect), otherwise you should use other solutions that we will
 see more in detail later (Photo Picker, Storage Access Framework or SAF in short). However starting Android 14 when you request access to media either in external or internal storage the user can authorize
-access to either all the media type you requested or limited access in which case the user needs to select the files it wants to expose to your app, for this you need the following permission
+access to either all the media type you requested or limited access in which case the user needs to select the files it wants to expose to your app 
+[as explained here](https://developer.android.com/about/versions/14/changes/partial-photo-video-access#app-gallery-picker), for this you need the following permission
 
 ```
 <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
@@ -453,6 +454,9 @@ assume that the file is always available. Be prepared to handle any file-based I
 the `DISPLAY_NAME` and `RELATIVE_PATH` columns. the `DATA` column will return something like "path=/prism/media/carriers/PGU/wallpaper/default_wallpaper/default_wallpaper.jpg". the `_ID` is a GUID, not the
 file name though, `DISPLAY_NAME` is the actual name "default_wallpaper.jpg", `RELATIVE_PATH` is returning null in system's internal storage images, the `_ID` would be something like "153" and the Uri we
 form here would be something like "content://media/internal/images/media/153". In the external storage In the relative path I do get somehting like `relative=DCIM/Screenshots/`
+
+It is said that an app can not write to internal storage but that is no what I understood and it seems like internal storage is for system and OEM only, it means that it is read-only, according to what I 
+see now is that external storage is what the app should be interacting with, this space can be read and write.
 
 So that is it with `MediaStore`. But photo picker is a little different it seems.
 
