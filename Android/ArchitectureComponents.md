@@ -296,8 +296,14 @@ queryIntentActivities() returns a list of all activities that can perform the in
  # Storage
  There are three fundamental ways to save data on the device:
 
-* Internal storage
-* External storage
+* Internal storage: You access it with `val file = File(context.filesDir, "myFile.txt")` or with `context.cacheDir`, it is stored in `/data/data/<your_app's_package_name>`, don't require permissions, files here are
+  encrypted by default. 
+* External storage: You access it with `val file = File(context.getExternalFilesDir(null), "myFile.txt")` or with `context.externalCacheDir`, it is stored in `/storage/emulated/0/Android/data/<your_app's_package_name>`
+  in emulators and `/storage/self/Android/data/<your_app's_package_name>` in physical devices. Prior API 29 you need `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` (in manifesta and request at runtime, after API 29
+  you have scoped access so you can access your app's external storage. So up until this point we have talked about internal and external storage but these two are only for app-specific files, there is also a shared
+  space in internal and external storage which you interact using APIs like `MediaStore` or `Storage Acess Framework`. In media store you just choose the space you want to store your file and it is automatically stored
+  in the shared space of either
+  external or internal storage. Shared storage is in different places, 
 * Content providers
 
  Android's file system provide the following types of storage to save your app data
@@ -391,7 +397,7 @@ After you declare the permissions, of course the next step is request permission
 var pictures by remember { mutableStateOf(emptyList<String>()) }
 val contentResolver = LocalActivity.current?.application?.contentResolver
 
-val launcher = rememberLauncherForActivityResult(
+val requestPermissions = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = { isGranted ->
             if (isGranted) {
@@ -441,6 +447,40 @@ val launcher = rememberLauncherForActivityResult(
             }
         }
     )
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        requestPermissions.launch(arrayOf(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED))
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        requestPermissions.launch(arrayOf(READ_MEDIA_IMAGES))
+    } else {
+        requestPermissions.launch(arrayOf(READ_EXTERNAL_STORAGE))
+    }
+```
+
+This code snippet is simplified to illustrate how to interact with `MediaStore`. In a production-ready app, use pagination with something like the Paging library to help ensure good performance.
+
+As of Android 10 (API level 29), apps no longer need storage permissions to add files to shared storage. For lower API level I think you will need the `WRITE_EXTERNAL_STORAGE` in manifest and runtime
+for writing to shared or app-specific external storage. In Android 14 / API 34 if the user selects the option "select photos and videos" to grant access to media when your app moves to the background, 
+or when the user actively kills your app, the system eventually denies these permissions. This behavior is just like other one-time permissions.
+
+Apps on Android 15+ and on Android 14 with Google Play system updates support can query the last selection of images and videos made by the user on partial access by enabling 
+the `QUERY_ARG_LATEST_SELECTION_ONLY`
+
+```
+val isCompatible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE) >= 12
+
+val queryArgs = when {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM || isCompatible-> {
+        Bundle().also { bundle ->
+            bundle.putString(QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.Images.Media.DATE_ADDED} DESC")
+            bundle.putBoolean(MediaStore.QUERY_ARG_LATEST_SELECTION_ONLY, true)
+        }
+    }
+    else -> null
+}
+
+// in the previous signature of query you can separate the keys into an array and pass it to the selection argument and the values into the seletionArgs array argumetn
 ```
 
 As I already mentioned If I would access media store internal storage but my app doesn't have internal storage files then I would see system's internal storage only, if my app had internal storage I
@@ -460,7 +500,10 @@ see now is that external storage is what the app should be interacting with, thi
 
 [Import a single image](https://developer.android.com/training/data-storage/use-cases#media-import-system), Use the `ACTION_GET_CONTENT` intent, which asks the user to pick an image to import. When you want to 
 capture a single image to use in your app (for example, to use as the photo for a user's profile), use the `ACTION_IMAGE_CAPTURE` intent to ask the user to take a photo using the device's camera. The system 
-stores the captured photo in the `MediaStore.Images` table.
+stores the captured photo in the `MediaStore.Images` table, however you can actually edit how this behaves but you actually would rather using 
+`rememberLauncherForActivityResult(contract = ActivityResultContracts.TakePicture()) { _ -> }` which you can then pass actually a Uri when calling `launch` on it, it actually uses `ACTION_IMAGE_CAPTURE` intent
+under the hood, I could do it manually but in compose you may rather this contract method as it will allow you to store it in other locaiton instead of directly to media store for example you can store it in
+a cache directory.
 
 Use the `insert()` method to add records directly into the MediaStore. But to share with a specific app Use the Android `FileProvider` component,
 
