@@ -362,19 +362,99 @@ this permissions to be able to either write or read to external storage, so if y
 
 ```
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-```
+``` 
 
 For anythign higher than API 32 you need to be more specific and say what you're trying to interact with (either images, videos, audio) like this
 ```
 <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 ```
 
-However beware that this permissions is only granted to apps who's core functionality needs broad access to the specified category (images, videos, ect), other wise you should use other solutions that we will
-see more in detail later 
+However beware that this permissions is only granted to apps who's core functionality needs broad access to the specified category (images, videos, ect), otherwise you should use other solutions that we will
+see more in detail later (Photo Picker, Storage Access Framework or SAF in short). However starting Android 14 when you request access to media either in external or internal storage the user can authorize
+access to either all the media type you requested or limited access in which case the user needs to select the files it wants to expose to your app, for this you need the following permission
 
-Retrieve media files based on the value of `MediaColumns.DATA`, which contains the absolute file system path to the media item on disk. Note: When you access an existing media file, you can use 
-the value of the `DATA` column in your logic. That's because this value has a valid path. However, don't assume that the file is always available. Be prepared to handle any file-based I/O errors 
-that could occur. To create or update a media file, on the other hand, don't use the `DATA` column. Instead, use the `DISPLAY_NAME` and `RELATIVE_PATH` columns.
+```
+<uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+```
+
+this means your app min sdk is greater or equal to API 33, and the target SDK is greater or equal to 34, then you need to request the last two permissions I mentioned, if you have support for a min sdk that is
+higher than 19 but less than 33 and target SDK is equal or greater than 34 then you need to declare all three permissions. However this last one is a little "special" because if you'd launch an activity
+for result only for `READ_MEDIA_IMAGES` in SDK levels equal or greater than 34 the displayed dialog by default will let the user have the option to choose a selection of files he wants to allow, or allow access
+to all, but what I want to focus on is the new ability of being able to hand pick the files I want to give access to, but here it comes the special behavior, if I only request that permission when I try
+to launch the activity result again the dialog that lets me hand-pick the files I want to let the app have access to won't be shown again, while if I request both (mutliple permissions) then It would show the
+user the dialog that allows to edit the hand-picked files again.
+
+After you declare the permissions, of course the next step is request permissions. So I'm showing the full code and explain it a little more bleow it
+
+```
+var pictures by remember { mutableStateOf(emptyList<String>()) }
+val contentResolver = LocalActivity.current?.application?.contentResolver
+
+val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = { isGranted ->
+            if (isGranted) {
+              contentResolver?.apply {
+
+                  val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      MediaStore.Images.Media.getContentUri(
+                          MediaStore.VOLUME_EXTERNAL
+                      )
+                  } else {
+                      MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                  }
+          
+                  this.query(
+                      collection,
+                      arrayOf(
+                          MediaStore.Images.Media._ID,
+                          MediaStore.Images.Media.DISPLAY_NAME,
+                          MediaStore.Images.Media.RELATIVE_PATH,
+                          MediaStore.Images.Media.DATA
+                      ),
+                      null,
+                      null,
+                      MediaStore.Images.Media.DATE_ADDED + " DESC"
+                  )?.use { cursor ->
+                      Log.d("MediaStore ${cursor.position}", "${cursor.columnNames.contentToString()} ${cursor.extras}")
+          
+                      picture = buildList {
+          
+                          while (cursor.moveToNext()) {
+                              val id = cursor.getLong( cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
+                              val name =
+                                  cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME))
+          
+                              val imageUri = Uri.withAppendedPath(collection, id.toString())
+                              // val anotherWayToFormUri = ContentUris.withAppendedId(collection, id)
+          
+                              Log.d("MediaStore", "Image: " + name + ", URI: " + imageUri)
+                              Log.d("MediaStore", "name=${cursor.getString(1)}")
+                              Log.d("MediaStore", "relative=${cursor.getString(2)}")
+                              Log.d("MediaStore", "path=${cursor.getString(3)}")
+                              add(imageUri.toString())
+                          }
+                      }
+                  }
+              }
+            }
+        }
+    )
+```
+
+As I already mentioned If I would access media store internal storage but my app doesn't have internal storage files then I would see system's internal storage only, if my app had internal storage I
+should see my app's and system's internal storage, remember app can also have app-specific files in the external storage so I still haveto experiment to see if I would see all three, app's specific files
+in the internal and external storage plus system's internal storage. If I access external storage would I see my app's specific files in the external storage plus shared space that lives in the external
+storage, for example in the previous code the external storage would show me the gallery's photos.
+
+Now about the columns I can select [there is a lot](https://developer.android.com/reference/kotlin/android/provider/MediaStore.MediaColumns) of them. Use `MediaColumns.DATA` to get the absolute file 
+system path to the media item on disk. Note: When you access an existing media file, you can use the value of the `DATA` column in your logic. That's because this value has a valid path. However, don't 
+assume that the file is always available. Be prepared to handle any file-based I/O errors that could occur. To create or update a media file, on the other hand, don't use the `DATA` column. Instead, use 
+the `DISPLAY_NAME` and `RELATIVE_PATH` columns. the `DATA` column will return something like "path=/prism/media/carriers/PGU/wallpaper/default_wallpaper/default_wallpaper.jpg". the `_ID` is a GUID, not the
+file name though, `DISPLAY_NAME` is the actual name "default_wallpaper.jpg", `RELATIVE_PATH` is returning null in system's internal storage images, the `_ID` would be something like "153" and the Uri we
+form here would be something like "content://media/internal/images/media/153". In the external storage In the relative path I do get somehting like `relative=DCIM/Screenshots/`
+
+So that is it with `MediaStore`. But photo picker is a little different it seems.
 
 ## Viewing Your App Files in AS
 Use the Android Studio's `Device Explorer` for exploring a device's files, the following directories are particularly useful:
