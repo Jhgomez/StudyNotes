@@ -519,6 +519,14 @@ form here would be something like "content://media/internal/images/media/153". I
 It is said that an app can not write to internal storage but that is no what I understood and it seems like internal storage is for system and OEM only, it means that it is read-only, according to what I 
 see now is that external storage is what the app should be interacting with, this space can be read and write.
 
+You should load thumbnails as it is more efficient than loading the files themselves
+
+```
+val thumbnail: Bitmap =
+        applicationContext.contentResolver.loadThumbnail(
+        content-uri, Size(640, 480), null)
+```
+
 [Import a single image](https://developer.android.com/training/data-storage/use-cases#media-import-system), Use the `ACTION_GET_CONTENT` intent, which asks the user to pick an image to import. When you want to 
 capture a single image to use in your app (for example, to use as the photo for a user's profile), use the `ACTION_IMAGE_CAPTURE` intent to ask the user to take a photo using the device's camera. The system 
 stores the captured photo in the `MediaStore.Images` table, however you can actually edit how this behaves but you actually would rather using 
