@@ -293,7 +293,7 @@ queryIntentActivities() returns a list of all activities that can perform the in
  ## A nice example
  Find it [here](https://android-developers.googleblog.com/2009/11/integrating-application-with-intents.html)
 
- # Storage
+ # [Storage](https://youtu.be/jcO6p5TlcGs?si=zQejTLNS7888BXVP)
  There are three fundamental ways to save data on the device:
 
 * Internal storage: You access it with `val file = File(context.filesDir, "myFile.txt")` or with `context.cacheDir`, it is stored in `/data/data/<your_app's_package_name>`, don't require permissions, files here are
@@ -552,7 +552,9 @@ Internal directories tend to be small. Before writing app-specific files to inte
 * [Remove cache files](https://developer.android.com/training/data-storage/app-specific#internal-remove-cache)
 
 ### External Storage
-On Android 4.4 (API level 19) or higher, your app doesn't need to request any storage-related permissions to access app-specific directories within external storage.
+On Android 4.4 (API level 19) or higher, your app doesn't need to request any storage-related permissions to access app-specific directories within external storage. Adding files to
+the shared external storage on android 9 and above doesn't require any permissions, this is thanks to scope storage, thanks to scoped storage you will be able to access the files your
+app adds to the external shared storage as well as app specific files in either external or internal storage
 
 On devices that run Android 9 (API level 28) or lower, your app can access the app-specific files that belong to other apps, provided that your app has the appropriate storage permissions. apps that target Android 10 (API level 29) and higher are given scoped access into external storage, or scoped storage, by default. When scoped storage is enabled, apps cannot access the app-specific directories that belong to other apps.
 
@@ -592,6 +594,16 @@ Chek more:
 * [Access persistent files](https://developer.android.com/training/data-storage/app-specific#external-access-files)
 * [Create Cache Files](https://developer.android.com/training/data-storage/app-specific#external-cache-create)
 * [Remove Cache Files](https://developer.android.com/training/data-storage/app-specific#external-cache-remove)
+
+If you ever add a file to the external shared storage "manually" (without using media store content provider) using similar code to below
+
+```
+val type = Environment.DIRECTORY_PICKTURES
+val target = Environment.getExternalStoragePublicDirectory(type)
+val newImage = File(target, "new-image.jpg")
+```
+
+Then we have to use `MediaScannerConnection.scanFile` to be able to index that file into `MediaStore`
 
 #### Media content
 If your app works with media files that provide value to the user only within your app, it's best to store them in app-specific directories within external storage
@@ -674,6 +686,32 @@ How you access this location information in your app depends on whether you need
 
 ### [Update in native code](https://developer.android.com/training/data-storage/shared/media#update-native-code)
 If you need to write media files using native libraries, pass the file's associated file descriptor from your Java-based or Kotlin-based code into your native code.
+
+### Photo Picker
+The photo picker is available on devices that meet the following criteria:
+
+* Run Android 11 (API level 30) or higher
+* Receive changes to Modular System Components through Google System Updates
+
+Older devices that run Android 4.4 (API level 19) through Android 10 (API level 29) and Android Go devices running Android 11 or 12 that support Google Play services 
+can install a backported version of the photo picker. To enable the automatic installation of the backported photo picker module through Google Play services, add the 
+following entry to the <application> tag in your app's manifest file:
+
+```
+<!-- Trigger Google Play services to install the backported photo picker module. -->
+<service android:name="com.google.android.gms.metadata.ModuleDependencies"
+         android:enabled="false"
+         android:exported="false"
+         tools:ignore="MissingClass">
+    <intent-filter>
+        <action android:name="com.google.android.gms.metadata.MODULE_DEPENDENCIES" />
+    </intent-filter>
+    <meta-data android:name="photopicker_activity:0:required" android:value="" />
+</service>
+```
+
+Prior android 29 if your app can not install this picker then if you want to let user select the pictures then you need to implement your own UI and access the `READ_EXTERNAL_STORAGE`
+permission, with that permission you actually get access to all external storage files so you might as well don't even ask the user to choose and instead use all of the files.
 
 ### Use cases that require an alternative to media store
 
