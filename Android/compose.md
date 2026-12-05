@@ -348,6 +348,97 @@ the `DrawScope` to draw custom graphics. You can also override the `intrinsicSiz
 
 * [Touch and Input in Compose](https://developer.android.com/develop/ui/compose/touch-input)(interactions)
 
+# Adaptive Layouts
+When developing adaptive layouts you usually want to know the size of the scree, the following is different ways to get that info. You need `WindowManager` library: `androidx.window:window`. 
+This manager is both, a system service and a Jetpcak library. The system's manager is backed by a service called with the same name which manages windows on screen, z-order layering, window 
+visibility, transitions, and display/window metrics at the system level. While the jetpack library gives app developers a consistent, backward-compatible API for foldables (hinges, postures),
+multi-window/split-screen sizing, and activity embedding
+
+```
+// to get WindowManager.getCurrentWindowMetrics() but it requires API >= 30
+// it seems like the code below this one does the same without compatiblity issues
+val activity = LocalActivity.current ?: error("activity is null")
+val context = LocalContext.current
+val density = LocalDensity.current
+
+// other ways to get window size info
+val configuration = LocalConfiguration.current.screenWidthDp.dp
+val localWindowInfo = LocalWindowInfo.current.containerDpSize.width
+
+// windowsmetrics are more about the size of the app's window while windowlayoutinfo
+// includes size info through FoldingFeature which is a DisplayFeature object (by inheritance)
+// and it can tell you about orientation, state (FLAT, HALF_OPENED), type (HINGE if screen
+// is separated physically by a hinge or FOLD when is a single surface). These objects
+// live in a list if the list is just one it should
+val viewPortWidth = remember {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+//                activity.getSystemService(DisplayManager::class.java).createVirtualDisplay("", 2,3,2, null, )
+        val widthPx =
+            activity.windowManager?.currentWindowMetrics?.bounds?.width()
+                ?: error("window manager is null")
+
+        (widthPx / density.density).dp // to dp
+    } else {
+        val isCompatible = WindowSdkExtensions.getInstance().extensionVersion >= 9
+
+        if (isCompatible) {
+            // prefer activity's instead of context to make sure the info is the activity's info
+            // and not maybe using the app's context or similar
+            val windowInfo =
+                WindowInfoTracker.getOrCreate(activity).getCurrentWindowLayoutInfo(activity)
+
+            // this seems to only work in foldables and when the foldable is expanded
+            // as in closed foldables and regular devices the list is empty
+            if (windowInfo.displayFeatures.isNotEmpty()) {
+                val widthPx =
+                    windowInfo.displayFeatures.first().bounds.width()
+
+                return@remember (widthPx / density.density).dp // to dp
+            }
+        }
+
+        // backwards compatible solution
+        WindowMetricsCalculator.getOrCreate()
+            .computeCurrentWindowMetrics(activity).widthDp.dp
+    }
+}
+
+// the previous above will run on every config change, one way we can avoid executing that
+// much code in config changes is to initiate the flow in a viewmodel, it seems risky because
+// we need to pass it an instance of a context, but it actually seems like that context
+// ends up being used to get the application context, which is something that survives
+// through the app's lifecycle, which should not then be a memory leak, and then we can
+// convert this flow to a state flow that survives config changes but is stopped after
+// a defined time window
+val flow = remember {
+    // a flow
+    val windowInfo = WindowInfoTracker.getOrCreate(activity)
+    windowInfo.windowLayoutInfo(activity)
+}
+
+val scope = rememberCoroutineScope()
+
+val infoFlow = flow.collectAsStateWithLifecycle(
+    initialValue = null,
+    context = scope.coroutineContext
+)
+
+// as mentioned above it only works in foldables and when the foldable is expanded
+// as in closed foldables and regular devices the list is empty
+val width = if (infoFlow.value?.displayFeatures?.isNotEmpty() == true) {
+    val widthPx =
+        infoFlow.value!!.displayFeatures.first().bounds.width()
+
+    (widthPx / density.density).dp // to dp
+} else {
+    0.dp
+}
+```
+
+for compose adaptive use Jeptack's "Compose Material 3 Adaptive" library. Use `DeviceConfigurationOverride.then()` extension function for testing in compose, You can test multiple configuration 
+parameters, such as font size, locale, theme, and layout size, all at the same time. Also see [here](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites) 
+how you can do screenshot test with compose to verify the visual appereance of your app layout .
+
 # [Debugging Errors With Stack Traces](https://developer.android.com/develop/ui/compose/tooling/stacktraces)
 If you ever have an error difficult to understand in compose follow "Stack traces in Compose" documentation. This will add info to your stack traces useful for debugging.<
 
