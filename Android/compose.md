@@ -355,51 +355,57 @@ visibility, transitions, and display/window metrics at the system level. While t
 multi-window/split-screen sizing, and activity embedding
 
 ```
-// to get WindowManager.getCurrentWindowMetrics() but it requires API >= 30
-// it seems like the code below this one does the same without compatiblity issues
 val activity = LocalActivity.current ?: error("activity is null")
-val context = LocalContext.current
 val density = LocalDensity.current
 
 // other ways to get window size info
-val configuration = LocalConfiguration.current.screenWidthDp.dp
-val localWindowInfo = LocalWindowInfo.current.containerDpSize.width
+val configuration = LocalConfiguration.current
+val localWindowInfo = LocalWindowInfo.current
+Log.d("Screensize", "LocalConfiguration: H,${configuration.screenHeightDp} W, ${configuration.screenWidthDp}")
+Log.d("Screensize", "LocalWindowInfo: H,${localWindowInfo.containerDpSize.height} W, ${localWindowInfo.containerDpSize.width}")
 
-// windowsmetrics are more about the size of the app's window while windowlayoutinfo
-// includes size info through FoldingFeature which is a DisplayFeature object (by inheritance)
-// and it can tell you about orientation, state (FLAT, HALF_OPENED), type (HINGE if screen
-// is separated physically by a hinge or FOLD when is a single surface). These objects
-// live in a list if the list is just one it should
-val viewPortWidth = remember {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-//                activity.getSystemService(DisplayManager::class.java).createVirtualDisplay("", 2,3,2, null, )
-        val widthPx =
-            activity.windowManager?.currentWindowMetrics?.bounds?.width()
-                ?: error("window manager is null")
+// to get WindowManager.getCurrentWindowMetrics() but it requires API >= 30
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    val windowMetrics: WindowMetrics = activity.windowManager?.currentWindowMetrics
+        ?: error("window manager is null")
 
-        (widthPx / density.density).dp // to dp
-    } else {
-        val isCompatible = WindowSdkExtensions.getInstance().extensionVersion >= 9
+    val widthDp = windowMetrics.bounds.width() / density.density
+    val heightDp = windowMetrics.bounds.height() / density.density
 
-        if (isCompatible) {
-            // prefer activity's instead of context to make sure the info is the activity's info
-            // and not maybe using the app's context or similar
-            val windowInfo =
-                WindowInfoTracker.getOrCreate(activity).getCurrentWindowLayoutInfo(activity)
+    Log.d(
+        "Screensize",
+        "windowManager currentWindowMetrics WindowMetrics: H,$heightDp W, $widthDp"
+    )
+}
 
-            // this seems to only work in foldables and when the foldable is expanded
-            // as in closed foldables and regular devices the list is empty
-            if (windowInfo.displayFeatures.isNotEmpty()) {
-                val widthPx =
-                    windowInfo.displayFeatures.first().bounds.width()
+// gets apps window measurements without compatibility issues
+WindowMetricsCalculator.getOrCreate()
+    .computeCurrentWindowMetrics(activity).also {
+        Log.d(
+            "Screensize",
+            "WindowMetricsCalculator computeCurrentWindowMetrics windowmetrics: H,${it.heightDp} W, ${it.widthDp}"
+        )
+    }
 
-                return@remember (widthPx / density.density).dp // to dp
-            }
-        }
+if (WindowSdkExtensions.getInstance().extensionVersion >= 9) {
 
-        // backwards compatible solution
-        WindowMetricsCalculator.getOrCreate()
-            .computeCurrentWindowMetrics(activity).widthDp.dp
+    val windowInfo: WindowLayoutInfo =
+        WindowInfoTracker.getOrCreate(activity).getCurrentWindowLayoutInfo(activity)
+
+    // this seems to only work in foldables and when the foldable is expanded
+    // as in closed foldables and regular devices the list is empty
+    if (windowInfo.displayFeatures.isNotEmpty()) {
+        val displayFeatures =
+            windowInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+                ?: error("FoldingFeature should not be null")
+
+        val widthDp = displayFeatures.bounds.width() / density.density
+        val heightDp = displayFeatures.bounds.height() / density.density
+
+        Log.d(
+            "Screensize",
+            "WindowInfoTracker WindowLayoutInfo displayFeatures: H,$heightDp W, $widthDp"
+        )
     }
 }
 
@@ -409,8 +415,8 @@ val viewPortWidth = remember {
 // ends up being used to get the application context, which is something that survives
 // through the app's lifecycle, which should not then be a memory leak, and then we can
 // convert this flow to a state flow that survives config changes but is stopped after
-// a defined time window
-val flow = remember {
+// a defined time window (stateIn to convert to state flow)
+val flow: Flow<WindowLayoutInfo> = remember {
     // a flow
     val windowInfo = WindowInfoTracker.getOrCreate(activity)
     windowInfo.windowLayoutInfo(activity)
@@ -425,15 +431,47 @@ val infoFlow = flow.collectAsStateWithLifecycle(
 
 // as mentioned above it only works in foldables and when the foldable is expanded
 // as in closed foldables and regular devices the list is empty
-val width = if (infoFlow.value?.displayFeatures?.isNotEmpty() == true) {
-    val widthPx =
-        infoFlow.value!!.displayFeatures.first().bounds.width()
+val foldingFeature: FoldingFeature? =
+    infoFlow.value?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
 
-    (widthPx / density.density).dp // to dp
-} else {
-    0.dp
+if (foldingFeature != null) {
+    val widthDp = foldingFeature.bounds.width() / density.density
+
+    val heightDp = foldingFeature.bounds.height() / density.density
+
+    Log.d(
+        "Screensize",
+        "WindowInfoTracker windowLayoutInfo FoldingFeature flow: H,$heightDp W, $widthDp"
+    )
 }
 ```
+
+the following is the sample log in a foldable device when it is opened, also after rotation, note that anything fetching `WindowLayoutInfo` won't show in regular devices
+or foldables when closed as explained in notes bellow.
+```
+LocalConfiguration: H,883 W, 852
+LocalWindowInfo: H,882.87177.dp W, 851.6923.dp
+windowManager currentWindowMetrics WindowMetrics: H,882.87177 W, 851.6923
+WindowMetricsCalculator computeCurrentWindowMetrics windowmetrics: H,882.87177 W, 851.6923
+WindowInfoTracker WindowLayoutInfo displayFeatures: H,882.87177 W, 0.0
+WindowInfoTracker windowLayoutInfo FoldingFeature flow: H,882.87177 W, 0.0
+
+//after rotation
+
+LocalConfiguration: H,852 W, 883
+LocalWindowInfo: H,851.6923.dp W, 882.87177.dp
+windowManager currentWindowMetrics WindowMetrics: H,851.6923 W, 882.87177
+WindowMetricsCalculator computeCurrentWindowMetrics windowmetrics: H,851.6923 W, 882.87177
+WindowInfoTracker WindowLayoutInfo displayFeatures: H,0.0 W, 882.87177
+WindowInfoTracker windowLayoutInfo FoldingFeature flow: H,0.0 W, 882.87177
+```
+
+`WindowsMetrics` are more about the size of the app's window while `WindowLayoutInfo` includes size info through `FoldingFeature` which is a `DisplayFeature` object (by inheritance)
+and it can tell you about orientation, state (FLAT, HALF_OPENED), type (HINGE if screen is separated physically by a hinge or FOLD when is a single surface). `FoldingFeature` objects
+live in a list, if this is called in a regular phone or in a closed foldable the list is empty, it only return objects when using a foldable and it is expanded, its `bounds` property
+actually only returns one metric as you can see in the sample log so it is not good for getting window size they only work to know more about the display, I mean the info I just 
+mentioned. So for getting app's window size use `WindowsMetrics` objects or if working with compose it is even easier with `LocalWindowInfo.current`. To know if a device should display
+a table top, book, or normal posture use `WindowLayoutInfo` or even easier, use `mediaQuery` as shown [here](https://developer.android.com/develop/adaptive-apps/guides/mediaquery#window-posture)
 
 for compose adaptive use Jeptack's "Compose Material 3 Adaptive" library. Use `DeviceConfigurationOverride.then()` extension function for testing in compose, You can test multiple configuration 
 parameters, such as font size, locale, theme, and layout size, all at the same time. Also see [here](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites) 
