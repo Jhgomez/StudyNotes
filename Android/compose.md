@@ -348,6 +348,15 @@ the `DrawScope` to draw custom graphics. You can also override the `intrinsicSiz
 
 * [Touch and Input in Compose](https://developer.android.com/develop/ui/compose/touch-input)(interactions)
 
+* In your test methods, you can manually send pointer events using the performTouchInput method.
+  ```
+  composeTestRule.onNodeWithTag("MyList").performTouchInput {
+    swipeUp()
+    swipeDown()
+    click()
+  }
+  ```
+
 # Adaptive Layouts
 When developing adaptive layouts you usually want to know the size of the scree, the following is different ways to get that info. You need `WindowManager` library: `androidx.window:window`. 
 This manager is both, a system service and a Jetpcak library. The system's manager is backed by a service called with the same name which manages windows on screen, z-order layering, window 
