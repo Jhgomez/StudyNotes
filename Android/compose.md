@@ -204,6 +204,8 @@ which is used when creating custom layouts, it lets us change the size and posit
 `layout` DSL, and `layout()` modifier. there are ways we can manipulate a child size without all the boiler plate of a custom layout, we can use the `Modifier.requireWidth` modifier setting this to an
 specific value which would ignore the parent's constraints applied on this child.
 
+* Composition Locals: `LocalRippleTheme` (material theme uses this to create the ripples), `LocalIndication`
+
 * **Custom layouts with `SubCompositionLayout`**: This is the only UI element that does not follow the composition-layout-draw phase order, this is what lazy lists use, with this layout you can optimize
 performance because lets imagine you have a huge list of items you need to render (normally you just use a lazy list) what you would want to do is measure all these items then calculate how many of them
 can fit the available viewport and then only compose the ones that are visible, this is possible with `SubComposeLayout`, again, normally you would have the composition-layout(measure, place)-draw phases
