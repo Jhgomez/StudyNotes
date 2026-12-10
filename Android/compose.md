@@ -228,7 +228,7 @@ specific value which would ignore the parent's constraints applied on this child
     override fun hashCode(): Int = -1
 
     override fun equals(other: Any?) = other === this
-}
+  }
   ```
 
 * **Custom layouts with `SubCompositionLayout`**: This is the only UI element that does not follow the composition-layout-draw phase order, this is what lazy lists use, with this layout you can optimize
@@ -382,6 +382,15 @@ the `DrawScope` to draw custom graphics. You can also override the `intrinsicSiz
     swipeDown()
     click()
   }
+  ```
+
+* You can have you app show sytembars temprarily in your app if you ever have issues with gestures in an edge to edge app
+  ```
+  WindowCompat.getInsetsController(
+            LocalWindow.current!!,
+            LocalView.current
+        ).systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
   ```
 
 # Adaptive Layouts
