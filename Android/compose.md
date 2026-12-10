@@ -204,7 +204,32 @@ which is used when creating custom layouts, it lets us change the size and posit
 `layout` DSL, and `layout()` modifier. there are ways we can manipulate a child size without all the boiler plate of a custom layout, we can use the `Modifier.requireWidth` modifier setting this to an
 specific value which would ignore the parent's constraints applied on this child.
 
-* Composition Locals: `LocalRippleTheme` (material theme uses this to create the ripples), `LocalIndication`
+* Composition Locals: Use `LocalRippleConfiguration` with `RippleConfiguration` to change ripple per-component only this seems to be what I should use for buttons since I don't have access to the `click`
+  modifier which is where I can pass a custom `indicator`, instead for an app-wide indicator configuration you should use `LocalIndication`, note that this lets you configure the indicator that modifiers
+  like `clickable` use, so you can call this last one and pass it a `ripple()` so  all clicks have the same indicator. Or you can pass an object like this which uses the `createRippleModifierNode` API
+
+  ```
+  object ScaleIndicationNodeFactory : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode {
+        return createRippleModifierNode(
+            interactionSource =  MutableInteractionSource(),
+            bounded = true,
+            radius = 12.dp,
+            color = ColorProducer { Color.Red },
+            rippleAlpha = { RippleAlpha(
+                draggedAlpha = 1f,
+                focusedAlpha = 1f,
+                hoveredAlpha = 1f,
+                pressedAlpha = 1f
+            )}
+        )
+    }
+
+    override fun hashCode(): Int = -1
+
+    override fun equals(other: Any?) = other === this
+}
+  ```
 
 * **Custom layouts with `SubCompositionLayout`**: This is the only UI element that does not follow the composition-layout-draw phase order, this is what lazy lists use, with this layout you can optimize
 performance because lets imagine you have a huge list of items you need to render (normally you just use a lazy list) what you would want to do is measure all these items then calculate how many of them
