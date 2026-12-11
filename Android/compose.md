@@ -176,7 +176,16 @@ t
   * The UI tree or UI hierarchy is the tree of LayoutNode constructed, updated, and maintained by the composition process.
  
 * **Useful Modifiers**: `paddingFromBaseline`, `selectableGroup`, `layout`(to customize an existing composable), `onSizeChanged`, `onGloballyPositioned`, `wrapContentSize` lets you align
-the composable even when it is the content of a Surface composable
+the composable even when it is the content of a Surface composable, `requiredSize` lets you create a child with a size bigger than what its parent composable allows, it is centered by dedault
+but I already mentioned `wrapContentSize` which can be used to change its alignment. `basicMarquee()` is applied to a modifier passed to a `Text` composable and it will animate the text
+automatically. `paddingFromBaseline(top = 50.dp)` kind of useful for texts. 
+
+* **Styling texts**: you can use `buildAnnotatedString` and use `withStyle` (pass this one a `SpanStyle` for even more interesting effects) and call `append` to pass strings with different
+  colors and styles to a `Text` composable, at the same level of `append`, you can pass `withLink` which needs a `LinkAnnotation.Url` so you can create links in your text. Use
+  `style = TextStyle.Default.copy(lineBreak = LineBreak.Paragraph)` param in a `Text` composable as this breaking behavior produces a more
+  visually balanced result than the Simple line breaking, also consider passing `hyphens = Hyphens.Auto` to the text style so you your texts get hypened.
+
+* [Style Rich Text Input (TexField)](https://developer.android.com/develop/ui/compose/text/rich-text-input): See how you can sytle textfields in the link in the tilte
 
 * **Custom Modifiers(Modifiers.Node vs Modifier.Element vs ModifierNodeElement**: `ModifierNodeElement` seems to be the a class which glues the `Element` interface and `Node` abstract class,
 the former(Elemeent) just represents an element in the modifier chain(`Modifier` is a linked list), and the latter seems to be the node that is added to the composition(UI tree), it represents
