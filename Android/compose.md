@@ -393,6 +393,9 @@ the `DrawScope` to draw custom graphics. You can also override the `intrinsicSiz
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
   ```
 
+* Focusable: An interactive component is a focus target by default. In other words, a UI element is a focus target if users can tap or click it. The clickable modifier also
+  turns custom or standard UI elements into focus targets. A button focusable, a card is only focusable if you pass it a value to its click param
+
 # Adaptive Layouts
 When developing adaptive layouts you usually want to know the size of the scree, the following is different ways to get that info. You need `WindowManager` library: `androidx.window:window`. 
 This manager is both, a system service and a Jetpcak library. The system's manager is backed by a service called with the same name which manages windows on screen, z-order layering, window 
