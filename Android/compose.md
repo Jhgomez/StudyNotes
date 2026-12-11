@@ -394,7 +394,9 @@ the `DrawScope` to draw custom graphics. You can also override the `intrinsicSiz
   ```
 
 * Focusable: An interactive component is a focus target by default. In other words, a UI element is a focus target if users can tap or click it. The clickable modifier also
-  turns custom or standard UI elements into focus targets. A button focusable, a card is only focusable if you pass it a value to its click param
+  turns custom or standard UI elements into focus targets. A button focusable, a card is only focusable if you pass it a value to its click param. scrollable containers such
+  as `LazyRow`, `LazyColumn`, and `LazyVerticalGrid` automatically act as focus groups. You don't need to explicitly apply the focusGroup modifier to them to set onEnter or onExit
+  callbacks.
 
 # Adaptive Layouts
 When developing adaptive layouts you usually want to know the size of the scree, the following is different ways to get that info. You need `WindowManager` library: `androidx.window:window`. 
