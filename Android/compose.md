@@ -184,6 +184,8 @@ t
   disables touch interactions while preserving its layout space. `layoutId` useful in custom layouts because you can call `measurable.layoutId` to identify measurables using an id. Always
   use `sharedElement` as the first modifier in the chain
 
+* `modifierLocalOf`
+
 * **Styling texts**: you can use `buildAnnotatedString` and use `withStyle` (pass this one a `SpanStyle` for even more interesting effects) and call `append` to pass strings with different
   colors and styles to a `Text` composable, at the same level of `append`, you can pass `withLink` which needs a `LinkAnnotation.Url` so you can create links in your text. Use
   `style = TextStyle.Default.copy(lineBreak = LineBreak.Paragraph)` param in a `Text` composable as this breaking behavior produces a more
@@ -266,6 +268,12 @@ specific value which would ignore the parent's constraints applied on this child
     override fun equals(other: Any?) = other === this
   }
   ```
+
+* `staticCompositionLocalOf` vs `compositionLocalOf` vs `modifierLocalOf`: `staticCompositionLocalOf` is cheaper to read but expensive to observe when value changes as it will recompose
+  all the UI that is below it, `compositionLocalOf` more expensive to read because the runtime tracks all reads but because of the same reason it can optimize changes and only recompose
+  the composables that are observing it, so use the former if your values don't change too often, and the latter if your values constantly change. `modifierLocalOf` is the
+  `compositionLocalOf` but in the context of modifiers. Every modifier, after the modifier providing a value with it, has access to the provided value, the value is also available to
+  layout nodes that are children of the current layout node. 
 
 * **Custom layouts with `SubCompositionLayout`**: This is the only UI element that does not follow the composition-layout-draw phase order, this is what lazy lists use, with this layout you can optimize
 performance because lets imagine you have a huge list of items you need to render (normally you just use a lazy list) what you would want to do is measure all these items then calculate how many of them
