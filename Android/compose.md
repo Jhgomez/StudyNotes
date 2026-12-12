@@ -208,10 +208,16 @@ t
 the former(Elemeent) just represents an element in the modifier chain(`Modifier` is a linked list), and the latter seems to be the node that is added to the composition(UI tree), it represents
 the `Element` and we interact with it through an instance of a `ModifierNodeElement` which is in charge of implementing the `Element` interface and instantiate the class that implements
 the `Node` abstract class, after that, a modifier factory helps us instantiate the `ModifierNodeElement`, for example the `Modifier.background` modifier is the factory, it instantate a
-`BackgroundElement` and pass it to the Modifier collection, that class implements `ModifierNodeElement`(this implements the `Element` interface) of `BackgroundNode` type, that type is instantiated.
-When creating custom composable modifier factories take into account that those will run on every recomposition as stated [here](https://developer.android.com/develop/ui/compose/custom-modifiers#never-skipped),
-this happens because they return a value(comosables that return a value are not restartable nor skippable), in contrast, non-composable modifier factories can be hoisted out of composable
-functions to allow easier reuse and improve performance as stated [here](https://developer.android.com/develop/ui/compose/custom-modifiers#called-within-function)
+`BackgroundElement` and pass it to the Modifier collection, that class implements `ModifierNodeElement`(this implements the `Element` interface) of `BackgroundNode` type, that is the node
+and the type has to be declared in a generic parameter of `ModifierNodeElement`, that type is the type of node the element is going to instatiate. When creating custom composable modifier
+factories take into account that those will run on every recomposition as stated [here](https://developer.android.com/develop/ui/compose/custom-modifiers#never-skipped), this happens because
+they return a value(comosables that return a value are not restartable nor skippable), in contrast, non-composable modifier factories can be hoisted out of composable functions to allow
+easier reuse and improve performance as stated [here](https://developer.android.com/develop/ui/compose/custom-modifiers#called-within-function). `ModifierNodeElement` classes are stateless
+and new instances are allocated each recomposition, whereas `Modifier.Node` classes can be stateful and will survive across multiple recompositions, and can even be reused. There is different
+predefined node types that you can use, they're listed [here](https://developer.android.com/develop/ui/compose/custom-modifiers#implement-modifier-node), the type of node you use will
+determine the capabilities your modifier will have and your node can implement more than one type.
+
+
 
 * [**Custom Layouts(composables)**](https://youtu.be/l6rAoph5UgI?si=YWKuJGogaQuThAqU): We see the word "layout" in different places in compose, `Layout` is the base composable of elements like
 `Column`, `Row`, etc, it gives us access to the layout phase of the compose, where we are expected to measure and place its children or itself, as you can see the layout phase is compose consists
