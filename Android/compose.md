@@ -12,7 +12,7 @@ across all CMP targets.
 
 * **Navigation State** vs **Navigation Back Stack**: Basically the former is just an "abstract" concept and the latter is an actual component of the navigation3 API, so the state is
 represented by what the content of the back stack is, the back stack is a list of `NavKey`s(objects implementing `NavKey` interface), so we need to keep a reference to this list in
-order to make the `NavDisplay` "navigate" around `NavEntry`s by modifying the stack, a `NavEntry` is created with the `entryProvider` DSL but it can be decorated as mentioned in
+order to make the `NavDisplay` "naFvigate" around `NavEntry`s by modifying the stack, a `NavEntry` is created with the `entryProvider` DSL but it can be decorated as mentioned in
 **Important Navigation3 NavEntry Decorators**, which at the same time bundles the backstack inside the object returned by the function `rememberDecoratedNavEntries` which is in charge
  of somehow absorbing the backstack, decorate the `NavEntries`(provided by the `entryProvider` dsl to the param with the same name) and bundle them with the stack(provided by the
 `backStack` param), it will also take a list of `NavEntry` decorators, and finally return a list of `NavEntry`s, the backstack somehow is implicitly available to the `NavDisplay`
@@ -186,6 +186,20 @@ automatically. `paddingFromBaseline(top = 50.dp)` kind of useful for texts.
   visually balanced result than the Simple line breaking, also consider passing `hyphens = Hyphens.Auto` to the text style so you your texts get hypened.
 
 * [Style Rich Text Input (TexField)](https://developer.android.com/develop/ui/compose/text/rich-text-input): See how you can sytle textfields in the link in the tilte
+
+* **Autofill**: To enable autofill you just need `semantics` modifier in the username/email and password field. With these modifiers in place when a user clicks into an Autofill-enabled field,
+  if there is relevant data stored, they see a chip in the toolbar above the keyboard that prompts them to fill in credentials without you needing to add more code. Similarly when saving
+  credentials entered for the first time compose automatically tries to determine when a user navigates from a page and commits the inputted credentials. Once a field is Autofill-enabled,
+  it will automatically save credential information when a user navigates away from the page without requiring any additional code. However in the case you want to show a dialog to the
+  user asking if they want to save their info you need to get a reference to the Autofill Manager, `val autofillManager = LocalAutofillManager.current`, and then invoke `autofillManager?.commit()`
+  from whatever event you need to save the credentials from. If you want to remove credentials that the user has inputted, call `AutofillManager.cancel` to delete any pending data without
+  saving it. When a text field has been populated with credentials the component changes color to signal that Autofill has successfuly completed and you can change that colo with this
+  composition local `LocalAutofillHighlightColor`
+
+  ```
+   Modifier.semantics { contentType = ContentType.Username + ContentType.EmailAddress }
+   Modifier.semantics { contentType = ContentType.NewPassword }
+  ```
 
 * **Custom Modifiers(Modifiers.Node vs Modifier.Element vs ModifierNodeElement**: `ModifierNodeElement` seems to be the a class which glues the `Element` interface and `Node` abstract class,
 the former(Elemeent) just represents an element in the modifier chain(`Modifier` is a linked list), and the latter seems to be the node that is added to the composition(UI tree), it represents
