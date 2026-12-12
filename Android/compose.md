@@ -201,6 +201,8 @@ automatically. `paddingFromBaseline(top = 50.dp)` kind of useful for texts.
    Modifier.semantics { contentType = ContentType.NewPassword }
   ```
 
+* **Fonts**: when choosing a font you might like to know its axis, google fonts info is [here](https://fonts.google.com/variablefonts#font-families).
+
 * **Custom Modifiers(Modifiers.Node vs Modifier.Element vs ModifierNodeElement**: `ModifierNodeElement` seems to be the a class which glues the `Element` interface and `Node` abstract class,
 the former(Elemeent) just represents an element in the modifier chain(`Modifier` is a linked list), and the latter seems to be the node that is added to the composition(UI tree), it represents
 the `Element` and we interact with it through an instance of a `ModifierNodeElement` which is in charge of implementing the `Element` interface and instantiate the class that implements
