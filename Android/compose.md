@@ -217,7 +217,8 @@ and new instances are allocated each recomposition, whereas `Modifier.Node` clas
 predefined node types that you can use, they're listed [here](https://developer.android.com/develop/ui/compose/custom-modifiers#implement-modifier-node), the type of node you use will
 determine the capabilities your modifier will have and your node can implement more than one type.
 
-
+* Debug in layout inspector: You can create a custom modifier, you can use the interface `ModifierNodeElement` which gives you access to the method `InspectorInfo.inspectablePropertie` which
+  lets you define properties that you can use to track the state of a composable through layout inspector
 
 * [**Custom Layouts(composables)**](https://youtu.be/l6rAoph5UgI?si=YWKuJGogaQuThAqU): We see the word "layout" in different places in compose, `Layout` is the base composable of elements like
 `Column`, `Row`, etc, it gives us access to the layout phase of the compose, where we are expected to measure and place its children or itself, as you can see the layout phase is compose consists
