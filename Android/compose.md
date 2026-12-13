@@ -396,9 +396,10 @@ Scaffold() { }
 
 NavigationBar() { }
 
-* **SelectableContainer:** Wrapping `Text` composables around it lets you enable text selection, `TextFields` allows text selection out of the box. Check more info on how to copy
-and paste different types of data with ClipboardManager [here](https://developer.android.com/develop/ui/views/touch-and-input/copy-paste), when using `ClipboardManager` check
-[here](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) how to use it securely
+* **SelectionContainer:** Wrapping `Text` composables around it lets you enable text selection, use this modifier in the composable that is out of the container `pointerHoverIcon(PointerIcon.Crosshair)`
+  so the selectin icon changes, you can set it directly on a text field so other text has some selection icon and other text has other icon  `.pointerHoverIcon(PointerIcon.Hand, true)`, `TextFields` allows
+  text selection out of the box. Check more info on how to copy and paste different types of data with ClipboardManager [here](https://developer.android.com/develop/ui/views/touch-and-input/copy-paste),
+  when using `ClipboardManager` check [here](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) how to use it securely
 
 * **Graphics Layer Interesting Capabilities:** Be able to control how the content of a composable, that is using its draw layer, is composited with other content already drawn on
 screen is possible using [Compositing Strategy](https://developer.android.com/develop/ui/compose/graphics/draw/modifiers#compositing-strategy)s.
