@@ -182,7 +182,8 @@ t
   is a list of all modifiers. `onVisibilityChanged` is useful in lazy lists, this allows us to know when an item is on screen. `visible` modifier lets you hide a composable without chaning
   the layout around it, i.e. the composable is still measured but isn't placed or drawn, as opposed to changing the alpha this one also removes the element from the accessibility tree and
   disables touch interactions while preserving its layout space. `layoutId` useful in custom layouts because you can call `measurable.layoutId` to identify measurables using an id. Always
-  use `sharedElement` as the first modifier in the chain. `onPlaced` it can tell you the position relative to its parent, to the root, or to the window.
+  use `sharedElement` as the first modifier in the chain. `onPlaced` it can tell you the position relative to its parent, to the root, or to the window. `zIndex` very useful in a Box, it
+  can control the order in the Z axis in which nodes are rendered.
 
 * `modifierLocalOf`
 
