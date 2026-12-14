@@ -291,7 +291,8 @@ have performance impact so only use it when one child composition phase depends 
  allow a parent to query its children before they're actually measured, once it gets information it can pass down its children a proper constraint, intrinsic size is the natural or ideal size that a
 component requires to display its elements correctly, if you say I want the max intrinsic height then the children height with the highest height will be used, and you can imagine what the min height
 will do, and similarly choosing either the highest or min width. Intrinsics don't break the single measurement rule, what they do is they do some sort of premeasure, so they bend the single measurement rule
-a little.
+a little. Read more about the best way to use `SubcomposeLayout` [here](https://blog.shreyaspatil.dev/inside-subcomposelayout-jetpack-composes-most-misunderstood-api/), you will also
+see that using `BoxWithConstraints` uses that layout under the hood and that it is actually not that expensive to use if the content inside it doesn't recompose that often.
 
 * **How to "dinamically" know the size of a container UI Element so its children can use it**: There is different ways to get the object that can provide us with this info(`Constraints`), lets say we want
 to know the container width, if we passed the container a hardcoded value then we already know, we would just need to convert from density-independent pixels to pixels, but if you have a responsive approach
