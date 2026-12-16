@@ -1,3 +1,5 @@
+* **PathHitTester**: [this](https://www.romainguy.dev/posts/2025/arbitrary-shape-tap-detection/) article explains it
+
 * [SwipeToDismissBox](https://developer.android.com/develop/ui/compose/touch-input/user-interactions/swipe-to-dismiss): Allows you to swipe to dismiss or update an item by
 swiping it to the left or right. In [this advanced animations](https://developer.android.com/develop/ui/compose/animation/advanced) examples we see how to implement, a
 swipe to dismiss functionality using animations
