@@ -7,3 +7,9 @@ which line where not
 
 * To know if a build is a debug build in the app module you can enable build config and use `BuildConfig.DEBUG`, in a library module you should use
   `(context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0`, this is because in a library module the `DEBUG` flag will always be false
+
+# Lirbraries
+
+* Google AI Edge: Google's end-to-end stack for running machine learning and generative AI models directly on-device—across Android, iOS, web, desktop, and embedded
+  hardware—so apps get offline support, lower latency, privacy, and lower cloud bills. includes a tool called mediapipe which lets you do something like stickers,
+  [here](https://github.com/Tamrakar182/CutOut) is an example repo 
