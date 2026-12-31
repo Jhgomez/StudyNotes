@@ -497,7 +497,7 @@ WindowMetricsCalculator.getOrCreate()
 if (WindowSdkExtensions.getInstance().extensionVersion >= 9) {
 
     val windowInfo: WindowLayoutInfo =
-        WindowInfoTracker.getOrCreate(activity).getCurrentWindowLayoutInfo(activity)
+        WindowInfoTracker.getOrCreate(activity).getCurrentWindowLayoutInfo(activity) // I can call windowLayoutInfo(activity) to get a flow
 
     // this seems to only work in foldables and when the foldable is expanded
     // as in closed foldables and regular devices the list is empty
@@ -573,12 +573,17 @@ WindowInfoTracker WindowLayoutInfo displayFeatures: H,0.0 W, 882.87177
 WindowInfoTracker windowLayoutInfo FoldingFeature flow: H,0.0 W, 882.87177
 ```
 
-`WindowsMetrics` are more about the size of the app's window while `WindowLayoutInfo` includes size info through `FoldingFeature` which is a `DisplayFeature` object (by inheritance)
-and it can tell you about orientation, state (FLAT, HALF_OPENED), type (HINGE if screen is separated physically by a hinge or FOLD when is a single surface). `FoldingFeature` objects
-live in a list, if this is called in a regular phone or in a closed foldable the list is empty, it only return objects when using a foldable and it is expanded, its `bounds` property
-actually only returns one metric as you can see in the sample log so it is not good for getting window size they only work to know more about the display, I mean the info I just 
-mentioned. So for getting app's window size use `WindowsMetrics` objects or if working with compose it is even easier with `LocalWindowInfo.current`. To know if a device should display
-a table top, book, or normal posture use `WindowLayoutInfo` or even easier, use `mediaQuery` as shown [here](https://developer.android.com/develop/adaptive-apps/guides/mediaquery#window-posture)
+`LocalConfiguration` gives access to width and height directly in deep pixels (no intermediary object exits to get the info with it), `LocalWindowInfo` provides widht and height info
+through a `DpSize` or `IntSize` object, so these two options don't use the `WindowMetrics` nor `WindowLayoutInfo` APIs which I talk more about later in the this paragraph. 
+`WindowMetricsCalculator` gives access to a `Windowmetrics` object, `WindowInfoTracker` gives access to a `WindowLayoutInfo` object. `WindowsMetrics` are more about the size of the 
+app's window while `WindowLayoutInfo` includes size info through a list of `DisplayFeature`s, however this is tricky because the list is empty when a folded device is in its clsoe state
+and also in normal devices (not foldables), so you could only see its `bounds` property that actually only returns one metric as you can see in the sample log on foldables that 
+are either half open or fully open, so it is not good for getting window size as the list can be empty in some scenarios. `WindowLayoutInfo` is actually meant to know more about the display,
+the list of `DisplayFeature`s will include instances of `FoldingFeature`s, you just have to filter the list ot find the first instance, that object can tell you about `orientation`, `state` 
+(FLAT, HALF_OPENED), `type` (HINGE if screen is separated physically by a hinge or FOLD when is a single surface) and is meant to be used for creating adaptive layouts. So for getting 
+app's window size use `WindowsMetrics` objects or if working with compose it is even easier with `LocalWindowInfo.current`. To know if a device should display a table top (foldable is half 
+open and in landscape/horizontal orientation), book (foldable is half open and in portrait/vertical orientation), or normal (foldable is fully expanded no matter if the orientation is 
+horizontal or vertical) posture use `WindowLayoutInfo` or even easier, use `mediaQuery` as shown [here](https://developer.android.com/develop/adaptive-apps/guides/mediaquery#window-posture). 
 
 for compose adaptive use Jeptack's "Compose Material 3 Adaptive" library. Use `DeviceConfigurationOverride.then()` extension function for testing in compose, You can test multiple configuration 
 parameters, such as font size, locale, theme, and layout size, all at the same time. Also see [here](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites) 
