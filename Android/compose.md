@@ -584,6 +584,7 @@ the list of `DisplayFeature`s will include instances of `FoldingFeature`s, you j
 app's window size use `WindowsMetrics` objects or if working with compose it is even easier with `LocalWindowInfo.current`. To know if a device should display a table top (foldable is half 
 open and in landscape/horizontal orientation), book (foldable is half open and in portrait/vertical orientation), or normal (foldable is fully expanded no matter if the orientation is 
 horizontal or vertical) posture use `WindowLayoutInfo` or even easier, use `mediaQuery` as shown [here](https://developer.android.com/develop/adaptive-apps/guides/mediaquery#window-posture). 
+Another option in compose is to use `collectFoldingFeaturesAsState()` provided by the compose material3 adaptive library which is another way to collect `WindowLayoutInfo`.
 
 for compose adaptive use Jeptack's "Compose Material 3 Adaptive" library. Use `DeviceConfigurationOverride.then()` extension function for testing in compose, You can test multiple configuration 
 parameters, such as font size, locale, theme, and layout size, all at the same time. Also see [here](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites) 
