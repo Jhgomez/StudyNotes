@@ -412,6 +412,28 @@ NavigationBar() { }
 * **Graphics Layer Interesting Capabilities:** Be able to control how the content of a composable, that is using its draw layer, is composited with other content already drawn on
 screen is possible using [Compositing Strategy](https://developer.android.com/develop/ui/compose/graphics/draw/modifiers#compositing-strategy)s.
 
+* **Ways of Creating Shapes**: There is a class `RoundedCornerShape`, that inherits from `CornerBasedShape` that implements `Shape` class, all three of these are part of compose
+  libraries, it can be instantiated with its constructor or a function by the same name that instantiates it for you, this shape can be used to create a circular shape.
+  `RectangleShape` which inherits from `Shape` directly. We have the class `RoundedPolygon` it doesn't inherit from `Shape` and is not part of compose directly, it is actually part
+  Androidx graphics package, there is convenience functions that can help you instantiate it because it can be a little complex to instantiate, those functions are `RoundedPolygon.pillStar`,
+  this could look like rounded corner rectangle shape surrounded by triangles which can be softened so it could look like a punches in a comic, `RoundedPolygon.pill` is practically a
+  rectangle with a pill shape which means the corners can not only be rounded but it can truly have a pill shape, `RoundedPolygon.star` is literaly a star shape but since it can be rounded
+  it could look like a flower or like a lid/cap/cover (tapita, capa, chapa) of a glass coca-cola bottle, and `RoundedPolygon` for drawing hexagonx, pentagons, etc. You could instantiate it
+  directly. Note that you can not use these Androidx's `RoundedPolygon` as compose shapes directly, so you can not simply pass it to the `clip` modifier, there is different ways to
+  draw these `RoundedPolygon`s in compose, but basically we always turn it into an Androidx's `Path` object and then to a Compose's `Path`, we can render that path directly in the
+  draw phase through a draw scope with the `drawPath` function, however a caveat of going this route is that you'd have had to known the exact position in pixls of the vertices you want
+  to render, meaning you have to be precise and explicit, and define the x,y location of vertices in order to create the shape. However, ideally you should use values between 0 and 1 to
+  define vertices position which would represent the percent of the size available, and if you want to use 0-1 value like I mentiond you have to scale the path when drawing it, first firgue
+  out the scale you neeed, usually just dividing the size of the screen between the size of the item, and you should also know that there is different ways to scale a path you can use a `Matrix`
+  set the scale to the matrix and then call `transform` on the path and pass the matrix. You can also do that by wrapping the draw path action with a  `withTransform()` function. I could use
+  that the path to clip the composable to the shape of the path directly in the draw phase, for that we need `Modifier.drawWithContent`, then we create a graphics layer using
+  `obtainGraphicsLayer` and configure that layer, set `setOutline` this is where the path is used since it needs a path to create the outline it need `Outline.Generic(path)`, set clip to true
+  and now we can draw the content in this layer by calling `record` on the iayer object and draw the content, and finally just draw the layer. The next option is to turn the `Androidx` path object
+  into a compose's `Shape` object, we just need to create a custom `Shape` class, the constructor should either receive the `RoundedPolygon` object or the dimensions or params that we can use
+  to create the polygon somehow (using the convenience functions or the class constructor), with that in place we can get the Path from the polygon, turn it into a compose path and then wrapping
+  Path object with` Outline.Generic(polygonPath)`, however here we have the same issue with the size which I mentioned previously, I.E. you need either handle the percentage somehow (usually with
+  values between 0 - 1 to control sizing/dimensionts and postioning) or you need to know the exact position in pixels you will use on each point, easing, and inner easing if applicavle.
+
 * **Morph Shapes In Compose:** [Here](https://developer.android.com/develop/ui/compose/graphics/draw/shapes#morph-shapes) we can see compose graphics APIs allows us to morph between
 shapes on the graphics layer(draw pass). [Here](https://developer.android.com/develop/ui/compose/graphics/draw/shapes#morph-button) we have an example animationg on click, with this
 we can achieve Material3 Expressive. This is possible by drawing `Morph(Polygon, Polygon)` objects.
